@@ -90,9 +90,9 @@ time it migrates. Add the package directory to `cli.json`. opencode resolves
 
 Differences from v1:
 
-- The commands are registered with `mode: "global"`. On 2.2.5 and 2.5.1, a
-  layer in the default mode shows up in neither the palette nor slash
-  completion.
+- The commands are registered with `mode: "global"`. On 2.2.5, a layer in
+  the default mode shows up in neither the palette nor slash completion. On
+  2.5.1 the command was verified with this registration only.
 - v2 `dialog.select` hides disabled options. The informational rows (session
   details and empty states) are selectable instead. Selecting one shows the
   same dialog again.

@@ -82,9 +82,9 @@ the provider id. Use `"default"`, `"gemini-3.8-flash-high"`, … — never
 
 **Cause** (opencode 1.19.5): `provider.agy` declares no model. OpenCode 1
 lists a config-declared npm provider only together with at least one config
-model — `name` and `options` alone do not make it appear. The minimal install
-snippets in the READMEs leave `models` out, so they are not a complete
-OpenCode 1 setup.
+model — `name` and `options` alone do not make it appear. A config that
+leaves `models` out (the local-development snippet in the adapter README
+does) is not a complete OpenCode 1 setup.
 
 **Fix**: materialize the live catalog into `provider.agy.models`:
 
