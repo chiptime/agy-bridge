@@ -39,6 +39,24 @@ reproduced on opencode 1.18.29 + agy 1.1.28 unless noted.
    startup. Workaround: point `npm` at the local `file://` path, or allowlist
    the package in the proxy.
 
+## `session workdirMode requires an absolute worktree, got "undefined"` (OpenCode 2)
+
+**Symptom**: on OpenCode 2 every `agy/*` turn retries for about 80 seconds and
+ends with `provider.unknown`: `session workdirMode requires an absolute
+worktree, got "undefined"`. The `agy` models are listed.
+
+**Cause**: the provider is loaded but the plugin is not. In `session` mode the
+worktree arrives through the plugin's session hook; without it the turn aborts
+before spawning agy. Typical on a config shared with OpenCode 1: the V1 entry
+`"plugin": ["file:///…/opencode-adapter/dist/index.js"]` is skipped by
+OpenCode 2 with `configured plugin path must be a directory`, so nothing
+registers the OpenCode 2 plugin (verified on opencode 2.5.1).
+
+**Fix**: load the OpenCode 2 adapter in OpenCode 2. Add the
+`packages/opencode-adapter-v2` directory to `plugins` in `opencode.json`
+(the V1 `plugin` list stays for OpenCode 1) and to `plugins` in `cli.json`
+for the TUI. OpenCode 2 applies both without a restart.
+
 ## `ProviderModelNotFoundError: Model not found: agy/x. Did you mean: agy/x?`
 
 The model exists but the config key form is wrong. opencode indexes
@@ -74,6 +92,45 @@ the provider id. Use `"default"`, `"gemini-3.8-flash-high"`, … — never
   ids collapse into their base: pick the base entry and choose the effort
   variant; a suffixed id like `gemini-3.8-flash-high` in config still
   works as a flat pass-through.
+
+## The `agy` provider is missing altogether (OpenCode 1)
+
+**Symptom**: `/model` offers no `agy` provider and `GET /provider` returns no
+`agy` entry, although the plugin and `provider.agy` are configured.
+
+**Cause** (opencode 1.19.5): `provider.agy` declares no model. OpenCode 1
+lists a config-declared npm provider only together with at least one config
+model — `name` and `options` alone do not make it appear. A config that
+leaves `models` out (the local-development snippet in the adapter README
+does) is not a complete OpenCode 1 setup.
+
+**Fix**: materialize the live catalog into `provider.agy.models`:
+
+  ```bash
+  cd packages/opencode-adapter
+  bun run scripts/export-config-models.ts
+  ```
+
+## Only `agy/default` and `gemini-3.8-flash` are listed (static fallback)
+
+**Symptom**: the provider works, but only the two static fallback models
+appear, and `agy-bridge/models-cache.json` is never written.
+
+**Cause**: `agy models` failed inside the host and discovery degraded
+silently to the static registry. Verified on opencode 2.5.1 + agy 1.5.30:
+`agy` resolves its sign-in state through the real `XDG_RUNTIME_DIR`, so an
+opencode process started with an empty or overridden `XDG_RUNTIME_DIR` (a
+scrubbed `env -i`, a container, a service unit) gets
+
+  ```
+  Error: Please sign in to view available models. Launch the CLI without arguments to sign in.
+  ```
+
+  from `agy models`, although the same command succeeds in your terminal.
+
+**Fix**: do not override `XDG_RUNTIME_DIR` for the opencode process. Confirm
+the cause by comparing `agy models` with
+`env XDG_RUNTIME_DIR=/some/empty/dir agy models`.
 
 ## Turns run at the wrong effort, with a warning about variants
 

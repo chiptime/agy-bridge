@@ -11,24 +11,52 @@
  * provider entry must expose a "create*"-named factory (the loader's
  * pick rule, verified against the 1.18.29 binary) whose models are
  * LanguageModelV3 instances under the host call shape
- * {name: providerID, ...options}.
+ * {name: providerID, ...options}. When `opencode` on PATH is a launcher
+ * script, the binary check reads `OPENCODE_REAL_BIN` or is skipped.
  */
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const pkgRoot = fileURLToPath(new URL("..", import.meta.url));
 
-/** Locate the real host binary (follows installer symlinks like linuxbrew's). */
-function hostBinary(): string {
-	const onPath = execFileSync("opencode", ["--version"], { encoding: "utf8" }).trim();
-	// Skip match[0] (the full "1.18.29") — only the capture groups are numbers.
-	const [, major, minor] = (onPath.match(/(\d+)\.(\d+)\.(\d+)/) ?? []).map(Number);
-	expect(major).toBe(1);
-	expect(minor).toBeGreaterThanOrEqual(15);
-	return realpathSync(execFileSync("which", ["opencode"], { encoding: "utf8" }).trim());
+/**
+ * Pick the file that counts as "the host binary" once `opencode` on PATH is
+ * resolved. An installer symlink resolves to the binary itself. A launcher
+ * script (shebang) only execs the real binary, so its own bytes say nothing
+ * about the host: the launcher's documented override (`OPENCODE_REAL_BIN`,
+ * passed by the caller) wins, and without it the result is undefined so the
+ * contract check is skipped instead of reported against the wrong file.
+ */
+function pickHostBinary(resolved: string, override: string | undefined): string | undefined {
+	if (override) return realpathSync(override);
+	const fd = openSync(resolved, "r");
+	try {
+		const head = Buffer.alloc(2);
+		return readSync(fd, head, 0, 2, 0) === 2 && head.toString("latin1") === "#!" ? undefined : resolved;
+	} finally {
+		closeSync(fd);
+	}
+}
+
+let hostBin: string | undefined | null = null;
+
+/** The host binary this file inspects (resolved once per process), or undefined while a launcher hides it. */
+function hostBinary(): string | undefined {
+	if (hostBin !== null) return hostBin;
+	const onPath = realpathSync(execFileSync("which", ["opencode"], { encoding: "utf8" }).trim());
+	hostBin = pickHostBinary(onPath, process.env.OPENCODE_REAL_BIN);
+	if (hostBin === undefined) {
+		console.warn(
+			`[smoke] ${onPath} is a launcher script: host runtime contract check skipped ` +
+				"(set OPENCODE_REAL_BIN to the real binary to run it)",
+		);
+	}
+	return hostBin;
 }
 
 /** Chunked marker search: scans a ~177MB host binary without loading it whole. */
@@ -52,8 +80,17 @@ function binaryContains(binPath: string, marker: string): boolean {
 }
 
 describe("smoke(integration): host runtime contract (R3 pinned opencode)", () => {
-	test("installed opencode is >=1.15.0 <2 and its AI SDK 6 runtime is v3-native", () => {
-		const bin = hostBinary();
+	test("installed opencode is >=1.15.0 <2", () => {
+		const onPath = execFileSync("opencode", ["--version"], { encoding: "utf8" }).trim();
+		// Skip match[0] (the full "1.18.29") — only the capture groups are numbers.
+		const [, major, minor] = (onPath.match(/(\d+)\.(\d+)\.(\d+)/) ?? []).map(Number);
+		expect(major).toBe(1);
+		expect(minor).toBeGreaterThanOrEqual(15);
+	});
+
+	// Skipped, never failed, while a launcher script hides the real binary.
+	test.skipIf(hostBinary() === undefined)("its AI SDK 6 runtime is v3-native", () => {
+		const bin = hostBinary()!;
 		expect(statSync(bin).isFile()).toBe(true);
 		// The v2-compat normalizer's warning string: models declaring
 		// specificationVersion "v3" pass through UNTOUCHED (WU3b binary
@@ -123,6 +160,30 @@ describe("smoke(integration): provider factory yields LanguageModelV3 models", (
 			expect(model.modelId).toBe(id);
 			expect(model.doStream).toBeTypeOf("function");
 			expect(model.doGenerate).toBeTypeOf("function");
+		}
+	});
+});
+
+describe("host binary resolution", () => {
+	test("a launcher script on PATH hides the binary; the override names it", async () => {
+		const dir = await mkdtemp(join(tmpdir(), "agy-smoke-bin-"));
+		try {
+			const script = join(dir, "opencode");
+			const binary = join(dir, "opencode-bin");
+			await writeFile(script, '#!/usr/bin/env bash\nexec /real/opencode "$@"\n');
+			await writeFile(binary, Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0x00]));
+			// A shebang script wraps the binary: its bytes are not the host's.
+			// The override is always passed explicitly: this function is pure,
+			// so an ambient OPENCODE_REAL_BIN cannot decide this test.
+			expect(pickHostBinary(realpathSync(script), undefined)).toBeUndefined();
+			// A real binary (no shebang) is inspected as before.
+			expect(pickHostBinary(realpathSync(binary), undefined)).toBe(realpathSync(binary));
+			// The launcher's documented override wins over whatever is on PATH.
+			expect(pickHostBinary(realpathSync(script), binary)).toBe(realpathSync(binary));
+			// An unset override behaves like no override.
+			expect(pickHostBinary(realpathSync(script), "")).toBeUndefined();
+		} finally {
+			await rm(dir, { recursive: true, force: true });
 		}
 	});
 });

@@ -1,5 +1,5 @@
 /**
- * opencode v2 plugin entry (@opencode/plugin 2.2.5). v2 requires
+ * opencode v2 plugin entry (@opencode/plugin 2.2.5 – 2.5.1). v2 requires
  * `export default { id, setup }`; anything else fails with "Plugin must
  * export a default definition with an id and an effect or setup function."
  * The v1 entry (packages/opencode-adapter) keeps the v1 `{ id, server }`
