@@ -112,7 +112,9 @@ describe("v2 TUI module shape and registration", () => {
 
 describe("open flow", () => {
 	test("bound session shows the connected-session dialog and opens externally", async () => {
-		const stateDir = await stateWith({ ses_1: [{ conversationId: "conv-1", updatedAt: "2026-11-05T10:00:00Z" }] });
+		// No literal updatedAt here: the helper stamps "now", and the store prunes
+		// bindings older than SESSION_MAX_AGE_MS (30 days) on every load.
+		const stateDir = await stateWith({ ses_1: [{ conversationId: "conv-1" }] });
 		const opened: any[] = [];
 		const c = mockCtx({
 			route: { type: "session", sessionID: "ses_1" },
