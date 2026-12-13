@@ -8,6 +8,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **OpenCode 2 support documented and verified on 2.5.1**
+  (`agy-bridge-opencode-v2`, `packages/opencode-adapter-v2`): the root
+  README now covers both hosts with a compatibility matrix, and the package
+  README records what was verified on 2.2.5 and 2.5.1 — plugin loaded through
+  `plugins` and through the deprecated `plugin` key, provider registered by
+  the plugin alone or through `providers.agy.package` / `provider.agy.npm`,
+  9 discovered models with collapsed effort variants, one real round trip
+  through agy, and the TUI plugin loaded from `cli.json`.
+
+### Changed
+- **`agy-bridge-opencode-v2` is checked against `@opencode/plugin` 2.5.1**,
+  the version of the installed OpenCode 2 host (development pin; the peer
+  range stays `^2.2.5`). `bun.lock` also picks up the workspace versions the
+  last release commits left at 0.6.1 and 0.5.1.
+
+### Fixed
+- **The v1 integration smoke no longer fails behind a launcher wrapper**:
+  when `opencode` on PATH is a script that execs the real binary, the host
+  runtime contract check reads `OPENCODE_REAL_BIN` or is skipped with a
+  notice instead of searching the marker in the shell script. The
+  `>=1.15 <2` version check still runs as its own test.
+- **The v2 TUI test no longer fails as the calendar moves**: the
+  bound-session fixture pinned `updatedAt` to a fixed date and was pruned by
+  the 30-day session-store TTL.
+- **Docs**: OpenCode 1 lists a config-declared provider only together with
+  at least one config model (verified on 1.19.5) — the install snippets say
+  so now — and the troubleshooting guide gains the missing-provider and the
+  `XDG_RUNTIME_DIR` discovery entries.
+
 ## [0.7.0] - 2026-11-23
 
 ### Added

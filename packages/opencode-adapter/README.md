@@ -9,8 +9,11 @@ lines, e.g. `▸ tool view_file (path: src/index.ts)…`,
 `✓ view_file (path: src/index.ts) (0.3s)`.
 
 **Host pin:** implements `LanguageModelV3` for opencode `>=1.15.0 <2`
-(deps: `@opencode-ai/plugin` 1.18.30, `@ai-sdk/provider` 3.0.8). The provider
-id must stay `agy` — the plugin's session channel keys on it.
+(deps: `@opencode-ai/plugin` 1.18.30, `@ai-sdk/provider` 3.0.8), verified end
+to end on 1.19.5 (plugin, provider, round trip, TUI). The provider id must
+stay `agy` — the plugin's session channel keys on it. For opencode 2 use
+`agy-bridge-opencode-v2` (`packages/opencode-adapter-v2`): opencode 2 rejects
+this package's `{ id, server }` plugin shape.
 
 ## Install
 
@@ -71,7 +74,8 @@ entry file are imported directly:
   config with `scripts/export-config-models.ts` (see
   [Effort variants](#effort-variants)). Legacy flat keys (e.g.
   `gemini-3.8-flash-high`) still work as pass-through ids; config entries
-  override names/limits.
+  override names/limits. With no `models` entry at all, opencode 1 does not
+  list the provider (verified on 1.19.5).
 - ⚠️ **0.2.0 is broken in the registry form** (missing `create*` re-export on
   the entrypoint) — use ≥0.2.1, or the local `file://` form above.
 

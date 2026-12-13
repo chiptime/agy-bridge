@@ -75,6 +75,45 @@ the provider id. Use `"default"`, `"gemini-3.8-flash-high"`, … — never
   variant; a suffixed id like `gemini-3.8-flash-high` in config still
   works as a flat pass-through.
 
+## The `agy` provider is missing altogether (OpenCode 1)
+
+**Symptom**: `/model` offers no `agy` provider and `GET /provider` returns no
+`agy` entry, although the plugin and `provider.agy` are configured.
+
+**Cause** (opencode 1.19.5): `provider.agy` declares no model. OpenCode 1
+lists a config-declared npm provider only together with at least one config
+model — `name` and `options` alone do not make it appear. The minimal install
+snippets in the READMEs leave `models` out, so they are not a complete
+OpenCode 1 setup.
+
+**Fix**: materialize the live catalog into `provider.agy.models`:
+
+  ```bash
+  cd packages/opencode-adapter
+  bun run scripts/export-config-models.ts
+  ```
+
+## Only `agy/default` and `gemini-3.8-flash` are listed (static fallback)
+
+**Symptom**: the provider works, but only the two static fallback models
+appear, and `agy-bridge/models-cache.json` is never written.
+
+**Cause**: `agy models` failed inside the host and discovery degraded
+silently to the static registry. Verified on opencode 2.5.1 + agy 1.5.30:
+`agy` resolves its sign-in state through the real `XDG_RUNTIME_DIR`, so an
+opencode process started with an empty or overridden `XDG_RUNTIME_DIR` (a
+scrubbed `env -i`, a container, a service unit) gets
+
+  ```
+  Error: Please sign in to view available models. Launch the CLI without arguments to sign in.
+  ```
+
+  from `agy models`, although the same command succeeds in your terminal.
+
+**Fix**: do not override `XDG_RUNTIME_DIR` for the opencode process. Confirm
+the cause by comparing `agy models` with
+`env XDG_RUNTIME_DIR=/some/empty/dir agy models`.
+
 ## Turns run at the wrong effort, with a warning about variants
 
 **Symptom**: a provider warning like

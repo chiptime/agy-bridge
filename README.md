@@ -12,26 +12,60 @@ task format into an engine run and map engine outcomes back.
 ## Architecture
 
 ```
-opencode provider ─┐
-pi extension ──────┼─► agy-bridge-engine ───► agy CLI (--print --output-format stream-json)
-legacy CLI ────────┘   (spawn / classify /
-                        resume / budgets / quota)
+opencode 1 provider ─┐
+opencode 2 plugin ───┼─► agy-bridge-engine ───► agy CLI (--print --output-format stream-json)
+pi extension ────────┤   (spawn / classify /
+legacy CLI ──────────┘   resume / budgets / quota)
 ```
 
 - **engine** (`packages/engine`): the ported runtime layer from
   `dotfiles/ai/opencode-router` `src/agy/*`. Zero host imports.
-- **engine** (`packages/engine`): the ported runtime layer from
-  `dotfiles/ai/opencode-router` `src/agy/*`. Zero host imports.
-- **adapters**: **opencode provider — shipped** (`packages/opencode-adapter`,
+- **adapters**: **opencode 1 provider — shipped** (`packages/opencode-adapter`,
   published as [`agy-bridge-opencode`](https://www.npmjs.com/package/agy-bridge-opencode)).
+  **opencode 2 plugin — in this repo, not yet published**
+  (`packages/opencode-adapter-v2`).
   **pi extension — shipped** (`packages/pi-adapter`, published as
   [`agy-bridge-pi`](https://www.npmjs.com/package/agy-bridge-pi)).
   Pending: legacy CLI.
 
 ## Install (opencode)
 
-Requires opencode `>=1.15` and an authenticated `agy` (run `agy` standalone
-once). In your `opencode.json`:
+Requires an authenticated `agy` (run `agy` standalone once). Each OpenCode
+major has its own adapter, and both share one code base. Load each adapter
+only in its own host — OpenCode 2 rejects the v1 plugin's `{ id, server }`
+shape:
+
+| Host | Adapter | Verified against |
+| --- | --- | --- |
+| OpenCode 2 | `packages/opencode-adapter-v2` (not yet published to npm) | 2.2.5 (2026-11-07), 2.5.1 (2026-12-13) |
+| OpenCode 1 (`>=1.15`) | [`agy-bridge-opencode`](https://www.npmjs.com/package/agy-bridge-opencode) (`packages/opencode-adapter`) | 1.19.5 (2026-12-13) |
+
+### OpenCode 2
+
+Build the plugin, then point `plugins` at its directory (the plugin registers
+the `agy` provider itself):
+
+```bash
+bun install
+cd packages/opencode-adapter-v2 && bun run build
+```
+
+```jsonc
+// opencode.json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/absolute/path/to/agy-bridge/packages/opencode-adapter-v2"]
+}
+```
+
+Models are discovered from `agy models` at run time, so no `models` block is
+needed. The explicit provider form, the deprecated V1 keys and the TUI setup
+are in the
+[OpenCode 2 adapter README](packages/opencode-adapter-v2/README.md).
+
+### OpenCode 1
+
+In your `opencode.json`:
 
 ```jsonc
 {
@@ -39,11 +73,17 @@ once). In your `opencode.json`:
   "provider": {
     "agy": {
       "npm": "agy-bridge-opencode",
-      "options": { "workdirMode": "session" }
+      "options": { "workdirMode": "session" },
+      "models": { "default": { "name": "Agy Default" } }
     }
   }
 }
 ```
+
+OpenCode 1 does not consult the plugin for the model list: the models in
+`provider.agy.models` are what `/model` shows, and a provider without any is
+not listed. Generate the full catalog with
+`bun run scripts/export-config-models.ts` in `packages/opencode-adapter`.
 
 Restart opencode, `/model` → pick an `agy/*` model. `workdirMode: "scratch"`
 runs each turn in a disposable dir (safe default for unattended use);
@@ -56,6 +96,7 @@ policy, local `file://` development form — in the
 
 `agy-bridge-opencode` includes a native TUI plugin that provides an in-editor modal control center over OpenCode without consuming LLM tokens:
 - Add `"agy-bridge-opencode/tui"` to `~/.config/opencode/tui.json` (or your local `dist/tui.js` path).
+- On OpenCode 2, add the `packages/opencode-adapter-v2` directory to `plugins` in `~/.config/opencode/cli.json` instead; the TUI reads that file, not `tui.json`.
 - Press **`Alt+A`** (or **`Ctrl+Alt+A`**), or type **`/agy-open`** to open the modal dialog over OpenCode.
 - Actions: open an interactive split terminal (Herdr/Tmux), launch an external terminal window, view recent turn messages from the local `transcript.jsonl`, copy the CLI command or conversation ID to clipboard, or explore saved sessions.
 
@@ -221,6 +262,11 @@ default-on, no opt-out.)
   typed error mapping with resume-once, session↔conversation persistence,
   divergence detection with history re-seeding. Verified end-to-end against
   real agy (see its README).
+- ✅ **OpenCode 2 adapter** (`packages/opencode-adapter-v2`,
+  `agy-bridge-opencode-v2` 0.1.0, not yet published): the same provider,
+  tools and TUI through the OpenCode 2 plugin contract, with the model list
+  discovered at run time. Verified end to end on OpenCode 2.2.5 and 2.5.1
+  (see [its README](packages/opencode-adapter-v2/README.md)).
 - ✅ **npm publication** —
   [`agy-bridge-opencode@0.3.0`](https://www.npmjs.com/package/agy-bridge-opencode)
   (registry form requires ≥0.2.1; 0.2.0's entrypoint lacked the `create*`
@@ -299,9 +345,11 @@ The agy provider's model list is **discovered dynamically** from `agy models`
 ~1-2s backend round-trip):
 
 - `agy/default` is always first and maps to NO `--model` argument.
-- Discovered models register as `agy/<id>` with agy's own display names,
-  through the plugin's `provider.models` hook (pinned
-  `@opencode-ai/plugin@1.18.30`).
+- Discovered models register as `agy/<id>` with agy's own display names.
+  On OpenCode 2 the plugin publishes them through its provider transform and
+  the list refreshes once discovery finishes. On OpenCode 1 the host does not
+  consult the plugin for npm providers, so the catalog has to live in
+  `provider.agy.models` (`scripts/export-config-models.ts`).
 - The static builtin list (default + the three `gemini-3.8-flash-*` tiers)
   is only the fallback when discovery is absent or empty.
 - **Cache**: the discovery result is cached at

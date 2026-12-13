@@ -1,5 +1,6 @@
 /**
- * Unit tests for the opencode v2 TUI entry (@opencode/plugin/tui 2.2.5):
+ * Unit tests for the opencode v2 TUI entry (@opencode/plugin/tui, verified
+ * hosts 2.2.5 and 2.5.1):
  * `export default { id, setup }` where setup registers a keymap layer and the
  * session dialogs use the promise-based ctx.ui.dialog.select/alert API.
  */
@@ -103,8 +104,8 @@ describe("v2 TUI module shape and registration", () => {
 			bind: "alt+a",
 		});
 		expect(alt).toMatchObject({ id: "agy.open.alt", bind: "ctrl+alt+a" });
-		// Without mode "global" opencode 2.2.5 lists neither the palette entry
-		// nor the slash command (observed in the live TUI).
+		// Without mode "global" opencode 2.2.5 and 2.5.1 list neither the palette
+		// entry nor the slash command (observed in the live TUI).
 		expect(c.layers[0].mode).toBe("global");
 		expect(c.layers[0].bindings).toEqual(["agy.open", "agy.open.alt"]);
 	});
