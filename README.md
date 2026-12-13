@@ -22,7 +22,8 @@ legacy CLI ──────────┘   resume / budgets / quota)
   `dotfiles/ai/opencode-router` `src/agy/*`. Zero host imports.
 - **adapters**: **opencode 1 provider — shipped** (`packages/opencode-adapter`,
   published as [`agy-bridge-opencode`](https://www.npmjs.com/package/agy-bridge-opencode)).
-  **opencode 2 plugin — in this repo, not yet published**
+  **opencode 2 plugin — shipped**, published as
+  [`agy-bridge-opencode-v2`](https://www.npmjs.com/package/agy-bridge-opencode-v2)
   (`packages/opencode-adapter-v2`).
   **pi extension — shipped** (`packages/pi-adapter`, published as
   [`agy-bridge-pi`](https://www.npmjs.com/package/agy-bridge-pi)).
@@ -37,31 +38,25 @@ shape:
 
 | Host | Adapter | Verified against |
 | --- | --- | --- |
-| OpenCode 2 | `packages/opencode-adapter-v2` (not yet published to npm) | 2.2.5 (2026-11-07), 2.5.1 (2026-12-13) |
+| OpenCode 2 | [`agy-bridge-opencode-v2`](https://www.npmjs.com/package/agy-bridge-opencode-v2) (`packages/opencode-adapter-v2`) | 2.2.5 (2026-11-07), 2.5.1 (2026-12-13) |
 | OpenCode 1 (`>=1.15`) | [`agy-bridge-opencode`](https://www.npmjs.com/package/agy-bridge-opencode) (`packages/opencode-adapter`) | 1.19.5 (2026-12-13) |
 
 ### OpenCode 2
 
-Build the plugin, then point `plugins` at its directory (the plugin registers
-the `agy` provider itself):
-
-```bash
-bun install
-cd packages/opencode-adapter-v2 && bun run build
-```
+In your `opencode.json` (the plugin registers the `agy` provider itself):
 
 ```jsonc
-// opencode.json
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["/absolute/path/to/agy-bridge/packages/opencode-adapter-v2"]
+  "plugins": ["agy-bridge-opencode-v2"]
 }
 ```
 
-Models are discovered from `agy models` at run time, so no `models` block is
-needed. The explicit provider form, the deprecated V1 keys and the TUI setup
-are in the
-[OpenCode 2 adapter README](packages/opencode-adapter-v2/README.md).
+To run it from a checkout instead, build it with `bun run build` in
+`packages/opencode-adapter-v2` and list that directory in `plugins`. Models
+are discovered from `agy models` at run time, so no `models` block is needed.
+The explicit provider form, the deprecated V1 keys and the TUI setup are in
+the [OpenCode 2 adapter README](packages/opencode-adapter-v2/README.md).
 
 ### OpenCode 1
 
@@ -96,7 +91,7 @@ policy, local `file://` development form — in the
 
 `agy-bridge-opencode` includes a native TUI plugin that provides an in-editor modal control center over OpenCode without consuming LLM tokens:
 - Add `"agy-bridge-opencode/tui"` to `~/.config/opencode/tui.json` (or your local `dist/tui.js` path).
-- On OpenCode 2, add the `packages/opencode-adapter-v2` directory to `plugins` in `~/.config/opencode/cli.json` instead; the TUI reads that file, not `tui.json`.
+- On OpenCode 2, add `agy-bridge-opencode-v2` to `plugins` in `~/.config/opencode/cli.json` instead; the TUI reads that file, not `tui.json`.
 - Press **`Alt+A`** (or **`Ctrl+Alt+A`**), or type **`/agy-open`** to open the modal dialog over OpenCode.
 - Actions: open an interactive split terminal (Herdr/Tmux), launch an external terminal window, view recent turn messages from the local `transcript.jsonl`, copy the CLI command or conversation ID to clipboard, or explore saved sessions.
 
@@ -263,7 +258,8 @@ default-on, no opt-out.)
   divergence detection with history re-seeding. Verified end-to-end against
   real agy (see its README).
 - ✅ **OpenCode 2 adapter** (`packages/opencode-adapter-v2`,
-  `agy-bridge-opencode-v2` 0.1.0, not yet published): the same provider,
+  [`agy-bridge-opencode-v2@0.1.0`](https://www.npmjs.com/package/agy-bridge-opencode-v2),
+  first published 2026-12-13): the same provider,
   tools and TUI through the OpenCode 2 plugin contract, with the model list
   discovered at run time. Verified end to end on OpenCode 2.2.5 and 2.5.1
   (see [its README](packages/opencode-adapter-v2/README.md)).

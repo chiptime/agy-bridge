@@ -12,7 +12,8 @@ lines, e.g. `▸ tool view_file (path: src/index.ts)…`,
 (deps: `@opencode-ai/plugin` 1.18.30, `@ai-sdk/provider` 3.0.8), verified end
 to end on 1.19.5 (plugin, provider, round trip, TUI). The provider id must
 stay `agy` — the plugin's session channel keys on it. For opencode 2 use
-`agy-bridge-opencode-v2` (`packages/opencode-adapter-v2`): opencode 2 rejects
+[`agy-bridge-opencode-v2`](https://www.npmjs.com/package/agy-bridge-opencode-v2)
+(`packages/opencode-adapter-v2`): opencode 2 rejects
 this package's `{ id, server }` plugin shape.
 
 ## Install

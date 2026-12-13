@@ -27,6 +27,10 @@ agy-bridge (`packages/opencode-adapter-v2`). OpenCode 1 keeps using
 - Verified on OpenCode 2.2.5 and 2.5.1: plugin, provider, discovered models
   with collapsed effort variants, one real round trip through agy, and the
   TUI dialog.
+- The npm install form (`plugins: ["agy-bridge-opencode-v2"]`) was verified
+  after publication on OpenCode 2.5.1: the host installs the package itself,
+  the plugin is active with server and TUI, the provider is registered from
+  the installed copy, and one real round trip through agy succeeded.
 
 ## [Unreleased]
 

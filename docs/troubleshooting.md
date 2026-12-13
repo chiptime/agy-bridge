@@ -52,8 +52,8 @@ before spawning agy. Typical on a config shared with OpenCode 1: the V1 entry
 OpenCode 2 with `configured plugin path must be a directory`, so nothing
 registers the OpenCode 2 plugin (verified on opencode 2.5.1).
 
-**Fix**: load the OpenCode 2 adapter in OpenCode 2. Add the
-`packages/opencode-adapter-v2` directory to `plugins` in `opencode.json`
+**Fix**: load the OpenCode 2 adapter in OpenCode 2. Add
+`agy-bridge-opencode-v2` to `plugins` in `opencode.json`
 (the V1 `plugin` list stays for OpenCode 1) and to `plugins` in `cli.json`
 for the TUI. OpenCode 2 applies both without a restart.
 
