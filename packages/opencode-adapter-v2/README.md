@@ -33,6 +33,13 @@ opencode resolves `exports["."]` to `dist/index.js`:
 `plugin` (singular) is the V1 key: the published V2 schema marks it
 deprecated, and opencode 2.5.1 still loads this package through it.
 
+If opencode 2 also reads a config written for opencode 1 that lists the v1
+plugin as a `file://` path, the host skips that entry with `configured plugin
+path must be a directory`: the `agy` provider still loads, but no plugin
+does, and every `agy/*` turn fails with `session workdirMode requires an
+absolute worktree`. Add this package to `plugins` in the same file; opencode
+1 ignores that key with a compatibility diagnostic (verified on 1.19.5).
+
 Do not list the v1 package (`packages/opencode-adapter`) in a v2 config. v2
 rejects it with `Plugin must export a default definition with an id and an
 effect or setup function.`

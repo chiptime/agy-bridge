@@ -37,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   at least one config model (verified on 1.19.5) — the install snippets say
   so now — and the troubleshooting guide gains the missing-provider and the
   `XDG_RUNTIME_DIR` discovery entries.
+- **Troubleshooting**: the OpenCode 2 symptom of an unwired plugin — every
+  `agy/*` turn retries for about 80 seconds and fails with `session
+  workdirMode requires an absolute worktree, got "undefined"` — with its fix
+  (load `packages/opencode-adapter-v2` through `plugins`).
 
 ## [0.7.0] - 2026-11-23
 

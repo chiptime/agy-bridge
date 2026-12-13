@@ -39,6 +39,24 @@ reproduced on opencode 1.18.29 + agy 1.1.28 unless noted.
    startup. Workaround: point `npm` at the local `file://` path, or allowlist
    the package in the proxy.
 
+## `session workdirMode requires an absolute worktree, got "undefined"` (OpenCode 2)
+
+**Symptom**: on OpenCode 2 every `agy/*` turn retries for about 80 seconds and
+ends with `provider.unknown`: `session workdirMode requires an absolute
+worktree, got "undefined"`. The `agy` models are listed.
+
+**Cause**: the provider is loaded but the plugin is not. In `session` mode the
+worktree arrives through the plugin's session hook; without it the turn aborts
+before spawning agy. Typical on a config shared with OpenCode 1: the V1 entry
+`"plugin": ["file:///…/opencode-adapter/dist/index.js"]` is skipped by
+OpenCode 2 with `configured plugin path must be a directory`, so nothing
+registers the OpenCode 2 plugin (verified on opencode 2.5.1).
+
+**Fix**: load the OpenCode 2 adapter in OpenCode 2. Add the
+`packages/opencode-adapter-v2` directory to `plugins` in `opencode.json`
+(the V1 `plugin` list stays for OpenCode 1) and to `plugins` in `cli.json`
+for the TUI. OpenCode 2 applies both without a restart.
+
 ## `ProviderModelNotFoundError: Model not found: agy/x. Did you mean: agy/x?`
 
 The model exists but the config key form is wrong. opencode indexes
