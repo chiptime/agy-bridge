@@ -13,15 +13,24 @@ Use this package with opencode v2 only. opencode v1 keeps loading
 
 ## Configure opencode v2
 
-Build the package first:
+From npm, add the package to `plugins` in the opencode `opencode.json`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["agy-bridge-opencode-v2"]
+}
+```
+
+From a checkout, build the package first:
 
 ```bash
 bun install
 cd packages/opencode-adapter-v2 && bun run build
 ```
 
-Then add the package directory to `plugins` in the opencode `opencode.json`.
-opencode resolves `exports["."]` to `dist/index.js`:
+and use the package directory instead of the package name. opencode resolves
+`exports["."]` to `dist/index.js`:
 
 ```json
 {
@@ -81,13 +90,14 @@ has the same commands and dialogs as the v1 TUI.
 
 The v2 TUI reads its plugins from `cli.json` in the config directory, not from
 `tui.json`. opencode copies `tui.json` into `cli.json` only once, the first
-time it migrates. Add the package directory to `cli.json`. opencode resolves
+time it migrates. Add the package to `plugins` in `cli.json` — the package
+name, or the package directory from a checkout. opencode resolves
 `exports["./tui"]` from it:
 
 ```json
 {
   "$schema": "https://opencode.ai/v2/cli.json",
-  "plugins": ["/absolute/path/to/agy-bridge/packages/opencode-adapter-v2"]
+  "plugins": ["agy-bridge-opencode-v2"]
 }
 ```
 

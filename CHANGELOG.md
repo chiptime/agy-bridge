@@ -6,23 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 (`0.x` = development line).
 
-## [Unreleased]
+## [opencode-v2 0.1.0] - 2026-12-13
+
+First publication of `agy-bridge-opencode-v2`, the OpenCode 2 entry of
+agy-bridge (`packages/opencode-adapter-v2`). OpenCode 1 keeps using
+`agy-bridge-opencode`.
 
 ### Added
-- **OpenCode 2 support documented and verified on 2.5.1**
-  (`agy-bridge-opencode-v2`, `packages/opencode-adapter-v2`): the root
-  README now covers both hosts with a compatibility matrix, and the package
-  README records what was verified on 2.2.5 and 2.5.1 — plugin loaded through
-  `plugins` and through the deprecated `plugin` key, provider registered by
-  the plugin alone or through `providers.agy.package` / `provider.agy.npm`,
-  9 discovered models with collapsed effort variants, one real round trip
-  through agy, and the TUI plugin loaded from `cli.json`.
+- **OpenCode 2 plugin**: the same provider, tools and TUI as the v1 server
+  plugin, through the v2 plugin contract — `{ id, setup }` with
+  `ctx.session.hook("context")` as the session channel, a provider transform
+  that registers `agy` and discovers its models from `agy models`, and a tool
+  transform adding `open_agy_session`, `agy_open` and
+  `agy_cleanup_preview`. The TUI entry (`exports["./tui"]`) offers
+  `/agy-open`.
+- **Install**: `plugins: ["agy-bridge-opencode-v2"]` in `opencode.json` (and
+  in `cli.json` for the TUI), or the package directory from a checkout. With
+  `plugins` alone the plugin registers the provider itself.
+- Written against `@opencode/plugin` 2.5.1; the peer range is `^2.2.5`.
+- Verified on OpenCode 2.2.5 and 2.5.1: plugin, provider, discovered models
+  with collapsed effort variants, one real round trip through agy, and the
+  TUI dialog.
 
-### Changed
-- **`agy-bridge-opencode-v2` is checked against `@opencode/plugin` 2.5.1**,
-  the version of the installed OpenCode 2 host (development pin; the peer
-  range stays `^2.2.5`). `bun.lock` also picks up the workspace versions the
-  last release commits left at 0.6.1 and 0.5.1.
+## [Unreleased]
 
 ### Fixed
 - **The v1 integration smoke no longer fails behind a launcher wrapper**:
